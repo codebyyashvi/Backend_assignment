@@ -1,0 +1,9 @@
+db/__pycache__
+middlewares/__pycache__
+models/__pycache__
+routes/__pycache__
+utils/__pycache__
+schemas/__pycache__
+__pycache__
+.venv
+.env
