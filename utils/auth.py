@@ -1,3 +1,4 @@
+import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -18,11 +19,15 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-	return pwd_context.verify(plain_password, hashed_password)
+	# Hash the plain password first to ensure it's under 72 bytes (bcrypt limit)
+	hashed_input = hashlib.sha256(plain_password.encode()).hexdigest()
+	return pwd_context.verify(hashed_input, hashed_password)
 
 
 def hash_password(password: str) -> str:
-	return pwd_context.hash(password)
+	# Hash the password first using SHA256 to ensure it's always under 72 bytes (bcrypt's limit)
+	hashed = hashlib.sha256(password.encode()).hexdigest()
+	return pwd_context.hash(hashed)
 
 
 def create_access_token(subject: str) -> str:
