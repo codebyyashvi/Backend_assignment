@@ -24,20 +24,24 @@ FastAPI + MongoDB Atlas backend for a finance dashboard with role-based access c
 2. Financial Records Management
 - Create, read, update, delete records
 - Filters for type, category, date range
+- Search support for category and notes (case-insensitive regex search)
+- Soft delete functionality (records marked as deleted instead of hard delete)
 - Data fields:
   - amount
   - type (`income`/`expense`)
   - category
   - date
   - notes
+  - is_deleted (soft delete flag)
+  - deleted_at (timestamp)
 
 3. Dashboard Summary APIs
 - Total income
 - Total expense
 - Net balance
 - Category-wise totals
-- Recent activity
-- Monthly trends
+- Recent activity (excludes soft-deleted records)
+- Monthly trends (excludes soft-deleted records)
 
 4. Access Control
 - Central role guard dependency in `middleware/rbac.py`
@@ -56,6 +60,19 @@ FastAPI + MongoDB Atlas backend for a finance dashboard with role-based access c
 - Startup indexes:
   - unique email for users
   - owner/date index for records
+
+7. Rate Limiting
+- Slowapi integration for rate limiting
+- 30 requests per minute on root endpoint
+- Customizable per-endpoint rate limits
+
+8. Testing
+- Comprehensive unit and integration tests using pytest + httpx
+- Test coverage for:
+  - Authentication (register, login, get current user)
+  - Records (CRUD, soft delete, search, filtering)
+  - Dashboard (summary, filtering)
+  - Users (admin management)
 
 ## Project Structure
 
@@ -112,25 +129,72 @@ Users (admin):
 
 Records:
 - `POST /records` (admin)
-- `GET /records` (viewer+)
+- `GET /records` (viewer+) - supports filtering by type, category, date range, and search (category/notes)
 - `GET /records/{record_id}` (viewer+)
 - `PATCH /records/{record_id}` (admin)
-- `DELETE /records/{record_id}` (admin)
+- `DELETE /records/{record_id}` (admin) - soft delete (marked as deleted, not hard deleted)
 
 Dashboard:
 - `GET /dashboard/summary` (analyst+)
 
-## Assumptions and Tradeoffs
+## Optional Enhancements
 
-- Records are global and visible to all authenticated users with read permission.
-- Only admins can mutate records.
-- First admin is created via one-time bootstrap endpoint.
-- Pagination is minimal (`limit` query param on records list).
+### ✅ Implemented
 
-## Optional Enhancements You Can Add
+1. **Authentication using tokens or sessions**
+   - JWT (JSON Web Tokens) with 120-minute expiration
+   - Bearer token authentication
+
+2. **Pagination for record listing**
+   - `skip` and `limit` query parameters
+   - Customizable limit (1-500, default 100)
+
+3. **Search support**
+   - `search` query parameter for records
+   - Searches in category and notes fields (case-insensitive)
+   - Uses MongoDB regex matching
+
+4. **Soft delete functionality**
+   - Records have `is_deleted` flag and `deleted_at` timestamp
+   - Deleted records excluded from all queries and dashboard
+   - Records can be preserved for audit trails
+
+5. **Rate limiting**
+   - Slowapi integration
+   - 30 requests/minute on root endpoint
+   - Customizable per-endpoint limits
+
+6. **Unit tests and integration tests**
+   - pytest + httpx test suite
+   - Coverage for authentication, records, dashboard, and users
+   - Located in `tests/` directory
+
+7. **API documentation**
+   - Auto-generated Swagger UI (`/docs`)
+   - ReDoc documentation (`/redoc`)
+
+### 📋 Additional Enhancements You Could Add
 
 - Refresh tokens
-- Full pagination (`skip` + `limit`) and metadata
-- Unit/integration tests (pytest + httpx)
-- Rate limiting
-- Audit logs and soft delete
+- Full pagination metadata (total count, page info, etc.)
+- Audit logs for deletions/modifications
+- Advanced analytics and reporting
+
+## Running Tests
+
+```bash
+# Install test dependencies (already in requirements.txt)
+pip install -r requirements.txt
+
+# Run all tests
+pytest
+
+# Run specific test file
+pytest tests/test_auth.py
+
+# Run with verbose output
+pytest -v
+
+# Run with coverage report
+pytest --cov=.
+```

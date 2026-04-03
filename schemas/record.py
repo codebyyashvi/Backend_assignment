@@ -26,6 +26,8 @@ class RecordResponse(RecordBase):
     owner_id: str
     created_at: datetime
     updated_at: datetime
+    is_deleted: bool = False
+    deleted_at: Optional[datetime] = None
 
 class RecordFilterParams(BaseModel):
     type: Optional[RecordType] = None

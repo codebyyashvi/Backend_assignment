@@ -13,7 +13,7 @@ async def get_dashboard_summary(
     year: int | None = Query(default=None, ge=2000, le=2100),
     current_user: dict = Depends(require_min_role(UserRole.ANALYST)),
 ) -> DashboardSummaryResponse:
-    match_stage = {"owner_id": current_user["_id"]}
+    match_stage = {"owner_id": current_user["_id"], "is_deleted": False}
     if year is not None:
         match_stage["date"] = {
             "$gte": datetime(year, 1, 1).date(),

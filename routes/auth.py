@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from db.database import users_collection
 from schemas.auth import LoginRequest, TokenResponse
 from schemas.user import UserCreate, UserResponse
@@ -10,7 +10,7 @@ from utils.helpers import serialize_mongo_document
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register_user(payload: UserCreate) -> UserResponse:
+async def register_user(request: Request, payload: UserCreate) -> UserResponse:
 	existing = await users_collection().find_one({"email": payload.email})
 	if existing:
 		raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already exists")
@@ -30,7 +30,7 @@ async def register_user(payload: UserCreate) -> UserResponse:
 	return UserResponse(**serialize_mongo_document(user_doc))
 
 @router.post("/bootstrap-admin", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def bootstrap_admin(payload: UserCreate) -> UserResponse:
+async def bootstrap_admin(request: Request, payload: UserCreate) -> UserResponse:
 	admin_exists = await users_collection().find_one({"role": "admin"})
 	if admin_exists:
 		raise HTTPException(
@@ -57,7 +57,7 @@ async def bootstrap_admin(payload: UserCreate) -> UserResponse:
 	return UserResponse(**serialize_mongo_document(user_doc))
 
 @router.post("/login", response_model=TokenResponse)
-async def login(payload: LoginRequest) -> TokenResponse:
+async def login(request: Request, payload: LoginRequest) -> TokenResponse:
 	user = await users_collection().find_one({"email": payload.email})
 	if not user:
 		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")

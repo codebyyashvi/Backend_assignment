@@ -26,6 +26,8 @@ async def create_record(
         "owner_id": current_user["_id"],
         "created_at": now,
         "updated_at": now,
+        "is_deleted": False,
+        "deleted_at": None,
     }
     result = await records_collection().insert_one(record_doc)
     record_doc["_id"] = str(result.inserted_id)
@@ -37,15 +39,21 @@ async def list_records(
     category: str | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
+    search: str | None = Query(default=None, description="Search in category and notes"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     current_user: dict = Depends(require_min_role(UserRole.VIEWER)),
 ) -> list[RecordResponse]:
-    filters: dict = {"owner_id": current_user["_id"]}
+    filters: dict = {"owner_id": current_user["_id"], "is_deleted": False}
     if type is not None:
         filters["type"] = type.value
     if category is not None:
         filters["category"] = category
+    if search is not None:
+        filters["$or"] = [
+            {"category": {"$regex": search, "$options": "i"}},
+            {"notes": {"$regex": search, "$options": "i"}},
+        ]
     if start_date or end_date:
         filters["date"] = {}
         if start_date:
@@ -61,7 +69,7 @@ async def get_record(
     record_id: str,
     current_user: dict = Depends(require_min_role(UserRole.VIEWER)),
 ) -> RecordResponse:
-    record = await records_collection().find_one({"_id": _id_filter(record_id), "owner_id": current_user["_id"]})
+    record = await records_collection().find_one({"_id": _id_filter(record_id), "owner_id": current_user["_id"], "is_deleted": False})
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
     return RecordResponse(**serialize_mongo_document(record))
@@ -84,7 +92,7 @@ async def update_record(
     updates["updated_at"] = datetime.now(timezone.utc)
 
     result = await records_collection().find_one_and_update(
-        {"_id": _id_filter(record_id), "owner_id": current_user["_id"]},
+        {"_id": _id_filter(record_id), "owner_id": current_user["_id"], "is_deleted": False},
         {"$set": updates},
         return_document=ReturnDocument.AFTER,
     )
@@ -97,8 +105,11 @@ async def delete_record(
     record_id: str,
     current_user: dict = Depends(require_min_role(UserRole.ADMIN)),
 ) -> None:
-    result = await records_collection().delete_one({"_id": _id_filter(record_id), "owner_id": current_user["_id"]})
-    if result.deleted_count == 0:
+    result = await records_collection().find_one_and_update(
+        {"_id": _id_filter(record_id), "owner_id": current_user["_id"], "is_deleted": False},
+        {"$set": {"is_deleted": True, "deleted_at": datetime.now(timezone.utc)}},
+    )
+    if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
 
 def _id_filter(record_id: str):
