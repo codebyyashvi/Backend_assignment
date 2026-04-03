@@ -1,13 +1,10 @@
 from datetime import date, datetime
-
 from bson import ObjectId
-
 
 def to_object_id(id_str: str) -> ObjectId:
     if not ObjectId.is_valid(id_str):
         raise ValueError("Invalid id format")
     return ObjectId(id_str)
-
 
 def serialize_mongo_document(document: dict) -> dict:
     serialized = document.copy()

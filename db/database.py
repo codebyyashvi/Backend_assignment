@@ -12,7 +12,6 @@ DB_NAME = os.getenv("DB_NAME", "finance_db")
 _client: Optional[AsyncIOMotorClient] = None
 _database: Optional[AsyncIOMotorDatabase] = None
 
-
 async def connect_to_mongo() -> None:
 	"""Create Mongo client and ensure useful indexes exist."""
 	global _client, _database

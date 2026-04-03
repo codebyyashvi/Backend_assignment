@@ -1,7 +1,5 @@
 from datetime import datetime
-
 from fastapi import APIRouter, Depends, Query
-
 from db.database import records_collection
 from middleware.rbac import require_min_role
 from schemas.common import UserRole
@@ -10,19 +8,16 @@ from utils.helpers import serialize_mongo_document
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
-
 @router.get("/summary", response_model=DashboardSummaryResponse)
 async def get_dashboard_summary(
     year: int | None = Query(default=None, ge=2000, le=2100),
-    _: dict = Depends(require_min_role(UserRole.ANALYST)),
+    current_user: dict = Depends(require_min_role(UserRole.ANALYST)),
 ) -> DashboardSummaryResponse:
-    match_stage = {}
+    match_stage = {"owner_id": current_user["_id"]}
     if year is not None:
-        match_stage = {
-            "date": {
-                "$gte": datetime(year, 1, 1).date(),
-                "$lte": datetime(year, 12, 31).date(),
-            }
+        match_stage["date"] = {
+            "$gte": datetime(year, 1, 1).date(),
+            "$lte": datetime(year, 12, 31).date(),
         }
 
     totals_pipeline = [

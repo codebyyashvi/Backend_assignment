@@ -1,9 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pymongo import ReturnDocument
-
 from db.database import users_collection
 from middleware.rbac import require_min_role
 from schemas.common import UserRole
@@ -12,7 +10,6 @@ from utils.auth import hash_password
 from utils.helpers import serialize_mongo_document
 
 router = APIRouter(prefix="/users", tags=["Users"])
-
 
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(
@@ -37,7 +34,6 @@ async def create_user(
     await users_collection().insert_one(user_doc)
     return UserResponse(**serialize_mongo_document(user_doc))
 
-
 @router.get("", response_model=list[UserResponse])
 async def list_users(
     is_active: bool | None = Query(default=None),
@@ -53,7 +49,6 @@ async def list_users(
     users_cursor = users_collection().find(filters).sort("created_at", -1)
     users = [UserResponse(**serialize_mongo_document(user)) async for user in users_cursor]
     return users
-
 
 @router.patch("/{user_id}", response_model=UserResponse)
 async def update_user(
@@ -79,7 +74,6 @@ async def update_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
     return UserResponse(**serialize_mongo_document(result))
-
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
