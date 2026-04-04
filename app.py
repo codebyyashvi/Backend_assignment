@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -47,7 +47,7 @@ app.include_router(dashboard_router)
 
 @app.get("/")
 @limiter.limit("30/minute")
-async def root(request):
+async def root(request: Request):
 	return {"message": "Finance backend is running"}
 
 @app.get("/health")
