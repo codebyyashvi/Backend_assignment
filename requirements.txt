@@ -1,5 +1,6 @@
 fastapi==0.115.12
 uvicorn[standard]==0.34.1
+gunicorn==23.0.0
 motor==3.7.0
 python-dotenv==1.1.0
 python-jose==3.4.0
